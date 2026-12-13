@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14161a">
+<title>かわりリモコン</title>
+<style>
+:root{
+  --bg:#14161a; --panel:#1e2127; --panel2:#272b33; --line:#353a44;
+  --text:#eef0f3; --sub:#9aa3b2; --accent:#ff7a3d; --accent2:#ffb38a;
+  --ok:#4cc38a; --warn:#f2c14e; --red:#e5484d;
+  --key:#2c313a; --key-hi:#3a404b; --radius:16px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP","Yu Gothic UI",sans-serif;
+  font-size:16px;line-height:1.6}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+main{max-width:560px;margin:0 auto;padding:16px 16px calc(32px + env(safe-area-inset-bottom))}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0 16px}
+h1{font-size:20px;margin:0;letter-spacing:.04em;display:flex;align-items:center;gap:8px}
+h1 .dot{width:10px;height:10px;border-radius:50%;background:var(--accent);box-shadow:0 0 12px var(--accent)}
+h2{font-size:14px;font-weight:600;color:var(--sub);margin:0 0 10px;letter-spacing:.06em}
+.chips{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.chip{font-size:11px;padding:3px 9px;border-radius:99px;background:var(--panel2);color:var(--sub);white-space:nowrap}
+.chip.ok{color:var(--ok)} .chip.warn{color:var(--warn)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin-bottom:14px}
+.row{display:flex;gap:8px}
+input[type=text],select{width:100%;min-width:0;background:var(--bg);border:1px solid var(--line);
+  border-radius:12px;padding:12px 14px;outline:none}
+input[type=text]:focus,select:focus{border-color:var(--accent)}
+.btn{border:0;border-radius:12px;padding:12px 16px;background:var(--panel2);font-weight:600;white-space:nowrap}
+.btn.primary{background:var(--accent);color:#1b0f08}
+.btn.ghost{background:transparent;border:1px solid var(--line);font-weight:500}
+.btn.small{padding:7px 12px;font-size:13px;border-radius:10px}
+a.btn{color:var(--text);display:inline-block}
+.btn:disabled{opacity:.45;cursor:default}
+.btn:active:not(:disabled){transform:scale(.97)}
+.hint{font-size:12.5px;color:var(--sub);margin:8px 0 0}
+.notice{font-size:13px;border-left:3px solid var(--warn);background:rgba(242,193,78,.08);
+  padding:8px 12px;border-radius:0 8px 8px 0;margin:10px 0 0}
+.notice.err{border-color:var(--red);background:rgba(229,72,77,.1)}
+details summary{cursor:pointer;color:var(--sub);font-size:13px;margin-top:12px}
+.preview{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:13px;color:var(--sub)}
+.preview img{width:56px;height:56px;object-fit:cover;border-radius:10px;border:1px solid var(--line)}
+.found{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;margin-bottom:6px}
+.found b{font-size:17px}
+.tag{font-size:11px;padding:2px 8px;border-radius:99px;border:1px solid var(--line);color:var(--sub)}
+.list{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.item{display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left;
+  background:var(--panel2);border:1px solid transparent;border-radius:12px;padding:10px 14px;width:100%}
+.item:hover{border-color:var(--line)} .item.on{border-color:var(--accent)}
+.item small{color:var(--sub);display:block;font-size:12px}
+.item .arrow{color:var(--sub)}
+.item .del{color:var(--sub);background:none;border:0;padding:4px 8px;font-size:18px}
+/* ---- リモコン ---- */
+#remoteCard{padding:0;overflow:hidden}
+.rhead{padding:14px 16px;border-bottom:1px solid var(--line)}
+.rhead .name{font-weight:700;font-size:16px}
+.rhead .meta{font-size:12px;color:var(--sub)}
+.ractions{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.remote{background:linear-gradient(180deg,#22262d,#191c21);padding:20px 22px 24px;
+  display:flex;flex-direction:column;gap:20px;position:relative}
+.led{position:absolute;top:8px;left:50%;width:8px;height:8px;margin-left:-4px;border-radius:50%;
+  background:#3a1512;transition:background .05s,box-shadow .05s}
+.led.on{background:#ff4b3a;box-shadow:0 0 14px #ff4b3a}
+.k{border:0;background:var(--key);border-radius:14px;min-height:48px;padding:6px 4px;font-weight:600;font-size:15px;
+  box-shadow:0 2px 0 #111317, inset 0 1px 0 rgba(255,255,255,.06);touch-action:manipulation;
+  overflow:hidden;text-overflow:ellipsis}
+.k:active,.k.fire{background:var(--key-hi);transform:translateY(2px);box-shadow:0 0 0 #111317}
+.k.off{opacity:.25;pointer-events:none}
+.k.power{background:var(--red);color:#fff;border-radius:50%;width:56px;height:56px;min-height:0;font-size:22px}
+.k.round{border-radius:99px}
+.k.c-red{background:#b3383c}.k.c-green{background:#2e8f5e}.k.c-yellow{background:#b99326}.k.c-blue{background:#2f62b8}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.top .side{display:flex;gap:8px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.rockers{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;align-items:center}
+.rocker{background:var(--key);border-radius:18px;display:flex;flex-direction:column;overflow:hidden;
+  box-shadow:0 2px 0 #111317}
+.rocker .k{background:transparent;box-shadow:none;border-radius:0;min-height:54px;font-size:20px}
+.rocker span{text-align:center;font-size:11px;color:var(--sub);padding:2px 0}
+.mid{display:flex;flex-direction:column;gap:10px}
+.dpad{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,54px);gap:6px;
+  width:min(220px,70%);margin:0 auto}
+.dpad .k{min-height:0;font-size:18px}
+.dpad .ok{border-radius:50%;background:var(--accent);color:#1b0f08}
+.others{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+.others .k{font-size:12.5px;font-weight:500;min-height:42px;border-radius:10px;white-space:nowrap}
+.sec-label{font-size:11px;color:var(--sub);letter-spacing:.1em;margin:-8px 0 -12px}
+/* ---- エアコン ---- */
+.ac{display:flex;flex-direction:column;gap:18px}
+.ac-disp{background:#0d1512;border:1px solid #23352d;border-radius:14px;padding:14px 18px;display:flex;
+  align-items:center;justify-content:space-between;color:#9fe8c4}
+.ac-disp.off{color:#4d6058}
+.ac-temp{font-size:52px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+.ac-temp small{font-size:20px;font-weight:500}
+.ac-info{text-align:right;font-size:14px;line-height:1.7}
+.ac-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.ac-row .k{min-height:56px;font-size:17px}
+.k.run{background:var(--ok);color:#08130e}.k.stop{background:var(--red);color:#fff}
+.seg{display:flex;flex-wrap:wrap;gap:8px}
+.seg .k{flex:1 1 72px;min-height:44px;font-size:14px;border-radius:12px}
+.seg .k.sel{background:var(--accent);color:#1b0f08}
+/* ---- 信号 ---- */
+#sig{font-size:12.5px;color:var(--sub)}
+#sig b{color:var(--text);font-weight:600}
+canvas{width:100%;height:64px;display:block;margin-top:8px;background:var(--bg);border-radius:10px}
+.spinner{display:inline-block;width:14px;height:14px;border:2px solid var(--sub);border-top-color:transparent;
+  border-radius:50%;animation:spin .7s linear infinite;vertical-align:-2px;margin-right:6px}
+@keyframes spin{to{transform:rotate(360deg)}}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1><span class="dot"></span>かわりリモコン</h1>
+    <div class="chips"><span class="chip" id="chipIr">赤外線: 確認中</span><span class="chip" id="chipAi">AI判定: 確認中</span></div>
+  </header>
+
+  <section class="card" id="searchCard">
+    <h2>なくしたリモコンの機器を探す</h2>
+    <form id="searchForm">
+      <div class="row">
+        <input type="text" id="q" placeholder="機種名・型番（例: REGZA 43Z570L）" autocomplete="off" enterkeyhint="search">
+        <button type="button" class="btn" id="photoBtn" title="写真から探す" aria-label="写真から探す">📷</button>
+      </div>
+      <input type="file" id="photo" accept="image/*" hidden>
+      <div class="preview" id="preview" hidden><img id="previewImg" alt=""><span>この写真から判定します</span>
+        <button type="button" class="btn small ghost" id="photoClear">取り消す</button></div>
+      <div class="row" style="margin-top:10px"><button class="btn primary" id="go" style="flex:1">リモコンを表示</button></div>
+    </form>
+    <p class="hint">本体の正面や、背面の型番ラベルの写真でも探せます。</p>
+    <div id="searchMsg"></div>
+    <details id="manual">
+      <summary>メーカーと種類から選ぶ</summary>
+      <div class="row" style="margin-top:10px">
+        <select id="brandSel"><option value="">メーカー</option></select>
+        <select id="catSel"></select>
+      </div>
+    </details>
+  </section>
+
+  <section class="card" id="resultCard" hidden>
+    <h2>見つかった候補</h2>
+    <div id="found"></div>
+    <div class="list" id="cands"></div>
+  </section>
+
+  <section class="card" id="remoteCard" hidden>
+    <div class="rhead">
+      <div class="name" id="rName"></div>
+      <div class="meta" id="rMeta"></div>
+      <div class="ractions">
+        <button class="btn small primary" id="saveBtn">マイリモコンに保存</button>
+        <button class="btn small ghost" id="nextBtn">反応しない → 次の候補</button>
+        <a class="btn small ghost" id="exportBtn" style="text-decoration:none">L_remocon用に書き出す</a>
+      </div>
+    </div>
+    <div class="remote" id="remote"><div class="led" id="led"></div></div>
+  </section>
+
+  <section class="card" id="sigCard" hidden>
+    <h2>送信した信号</h2>
+    <div id="sig"></div>
+    <canvas id="wave" width="1040" height="128"></canvas>
+  </section>
+
+  <section class="card" id="demoNote" hidden>
+    <h2>公開デモ版です</h2>
+    <p style="margin:0;line-height:1.7">ブラウザだけで動いているため、信号の生成・波形の表示・書き出しまでで、<b>赤外線は送信されません</b>。写真からの検索も使えません。実際に家電を操作するには、赤外線LEDを付けたラズベリーパイでこのアプリを動かします。手順は <a href="https://github.com/RimgO/kawari-remocon#readme" style="color:inherit">GitHubのREADME</a> にあります。</p>
+  </section>
+
+  <section class="card" id="savedCard" hidden>
+    <h2>マイリモコン</h2>
+    <div class="list" id="saved"></div>
+  </section>
+</main>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+/* サーバー (server.py) があればそれを使い、無ければ (GitHub Pages など) 同じPythonコードをブラウザ内で動かす */
+let backend = null, pyWorker = null, pySeq = 0;
+const pyWait = {};
+const pyCall = (url, body) => new Promise(res => { pyWait[++pySeq] = res; pyWorker.postMessage({id:pySeq, url, body:body || null}); });
+async function detectBackend(){
+  try{
+    const r = await fetch("/api/status");
+    if(r.ok && (r.headers.get("content-type") || "").includes("json")) return "server";
+  }catch(e){}
+  $("chipIr").textContent = "デモ版を準備中…";
+  pyWorker = new Worker("worker.js");
+  pyWorker.onmessage = e => { const f = pyWait[e.data.id]; delete pyWait[e.data.id]; if(f) f(e.data); };
+  pyWorker.onerror = () => { for(const k in pyWait){ pyWait[k]({status:500, obj:{error:"デモ版の読み込みに失敗しました"}, headers:{}}); delete pyWait[k]; } };
+  return "browser";
+}
+const api = async (url, body) => {
+  backend = backend || detectBackend();
+  if(await backend === "browser"){
+    const m = await pyCall(url, body);
+    if(m.status >= 400) throw new Error(m.obj.error || "エラーが発生しました");
+    return m.obj;
+  }
+  const r = await fetch(url, body ? {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body)} : undefined);
+  const j = await r.json().catch(() => ({error:"サーバーの応答を読み取れませんでした"}));
+  if (!r.ok) throw new Error(j.error || "エラーが発生しました");
+  return j;
+};
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+let status = {ir:"simulate", ai:false};
+let candidates = [];      // 今の検索結果
+let current = null;       // {path, brand, type, set, title, buttons}
+let photoData = null;     // {media_type, data}
+
+/* ---------- 状態表示 ---------- */
+async function loadStatus(){
+  try{
+    status = await api("/api/status");
+    $("chipIr").textContent = status.ir === "pigpio" ? "赤外線: GPIO" + status.gpio : "赤外線: シミュレーション";
+    $("chipIr").className = "chip " + (status.ir === "pigpio" ? "ok" : "warn");
+    $("chipAi").textContent = status.ai ? "AI判定: 使えます" : "AI判定: 未設定";
+    $("chipAi").className = "chip " + (status.ai ? "ok" : "warn");
+    $("chipAi").title = status.ai_reason || "";
+    $("chipIr").title = status.ir === "pigpio" ? "" : "pigpio が無いため、信号は画面に表示するだけで送信しません";
+    if(status.mode === "browser"){
+      $("chipIr").textContent = "赤外線: デモ (送信なし)";
+      $("chipAi").textContent = "AI判定: デモでは不可";
+      $("demoNote").hidden = false;
+    }
+  }catch(e){ $("chipIr").textContent = "サーバーに接続できません"; }
+}
+
+$("exportBtn").addEventListener("click", async e => {
+  if(await backend !== "browser") return;
+  e.preventDefault();
+  try{
+    const m = await pyCall($("exportBtn").getAttribute("href"));
+    if(m.status >= 400) throw new Error(m.obj.error);
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(m.obj)], {type:"application/json"}));
+    a.download = (/filename="([^"]+)"/.exec(m.headers["Content-Disposition"] || "") || [])[1] || "remote.json";
+    a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }catch(err){ msg(err.message, true); }
+});
+
+/* ---------- メーカー手動選択 ---------- */
+let brandData = null;
+function fillBrands(){
+  const cat = $("catSel").value;
+  const all = cat === "aircon" ? brandData.ac_brands : cat === "light" ? brandData.light_brands : brandData.brands;
+  const major = cat === "aircon" ? ["Daikin","Panasonic","Mitsubishi Electric","Mitsubishi Heavy","Hitachi","Fujitsu","Toshiba","Sharp"]
+    : cat === "light" ? ["Panasonic","Iris Ohyama","NEC","Takizumi"]
+    : ["Sony","Panasonic","Toshiba","Sharp","Hitachi","Mitsubishi","Pioneer","JVC","Yamaha","Denon","Onkyo","LG","Samsung","Bose","Epson"];
+  const opt = b => `<option value="${esc(b)}">${esc(b)}</option>`;
+  $("brandSel").innerHTML = '<option value="">メーカー</option><optgroup label="よく使うメーカー">' +
+    major.filter(b => all.includes(b)).map(opt).join("") + '</optgroup><optgroup label="すべて">' + all.map(opt).join("") + "</optgroup>";
+}
+async function loadBrands(){
+  try{
+    brandData = await api("/api/brands");
+    $("catSel").innerHTML = Object.entries(brandData.categories).filter(([k]) => k !== "fan")
+      .map(([k,v]) => `<option value="${k}">${esc(v)}</option>`).join("");
+    fillBrands();
+  }catch(e){ msg("コード一覧を読み込めませんでした。ネットワークを確認してください。", true); }
+}
+async function manualPick(){
+  const brand = $("brandSel").value; if(!brand) return;
+  try{
+    const j = await api(`/api/candidates?brand=${encodeURIComponent(brand)}&category=${$("catSel").value}`);
+    showResult({info:{maker:brand, model:"", category:$("catSel").value, category_label:$("catSel").selectedOptions[0].textContent, confidence:"", note:"", source:"manual"}, candidates:j.candidates});
+  }catch(e){ msg(e.message, true); }
+}
+$("brandSel").onchange = manualPick; $("catSel").onchange = () => { fillBrands(); };
+
+/* ---------- 写真 ---------- */
+$("photoBtn").onclick = () => $("photo").click();
+$("photoClear").onclick = () => { photoData = null; $("photo").value = ""; $("preview").hidden = true; };
+$("photo").onchange = async e => {
+  const file = e.target.files[0]; if(!file) return;
+  try{
+    const bmp = await createImageBitmap(file);
+    const scale = Math.min(1, 1568 / Math.max(bmp.width, bmp.height));
+    const c = document.createElement("canvas");
+    c.width = Math.round(bmp.width * scale); c.height = Math.round(bmp.height * scale);
+    c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+    const url = c.toDataURL("image/jpeg", 0.85);
+    photoData = {media_type:"image/jpeg", data:url.split(",")[1]};
+    $("previewImg").src = url; $("preview").hidden = false;
+    if(!status.ai) msg("写真からの判定にはAIの設定が必要です（" + (status.ai_reason || "未設定") + "）。機種名の入力か、メーカー選択をお使いください。", false);
+  }catch(err){ msg("この画像は読み込めませんでした。", true); }
+};
+
+/* ---------- 検索 ---------- */
+function msg(text, isErr){
+  $("searchMsg").innerHTML = text ? `<div class="notice${isErr ? " err" : ""}">${esc(text)}</div>` : "";
+}
+$("searchForm").onsubmit = async e => {
+  e.preventDefault();
+  const text = $("q").value.trim();
+  if(!text && !photoData){ msg("機種名を入力するか、写真を選んでください。", true); return; }
+  msg(""); $("go").disabled = true; $("go").innerHTML = '<span class="spinner"></span>探しています';
+  try{ showResult(await api("/api/identify", {text, image:photoData})); }
+  catch(err){ msg(err.message, true); }
+  finally{ $("go").disabled = false; $("go").textContent = "リモコンを表示"; }
+};
+
+const UNSUPPORTED = {
+  fan:"扇風機は公開されているコード集に収録がほとんど無く、このアプリでは未対応です。"
+};
+function showResult(res){
+  const i = res.info; candidates = res.candidates || [];
+  const conf = {high:"確度: 高", medium:"確度: 中", low:"確度: 低"}[i.confidence] || "";
+  const title = (i.source === "keyword" ? i.model : [i.maker, i.model].filter(Boolean).join(" ")) || "機器を特定できませんでした";
+  let html = `<div class="found"><b>${esc(title)}</b>` +
+    (i.category_label ? `<span class="tag">${esc(i.category_label)}</span>` : "") +
+    (conf ? `<span class="tag">${conf}</span>` : "") +
+    (i.source === "keyword" ? `<span class="tag">${i.maker ? esc(i.maker) + "・" : ""}キーワード判定</span>` : "") + "</div>";
+  if(i.note) html += `<p class="hint" style="margin-top:0">${esc(i.note)}</p>`;
+  if(res.warning) html += `<div class="notice">${esc(res.warning)} キーワードで判定しました。</div>`;
+  if(UNSUPPORTED[i.category]) html += `<div class="notice">${UNSUPPORTED[i.category]}</div>`;
+  if(!candidates.length) html += `<div class="notice">このメーカー・種類のコードは見つかりませんでした。「メーカーと種類から選ぶ」で近いものを試せます。</div>`;
+  else html += `<p class="hint" style="margin-top:0">${
+    i.category === "aircon" ? "エアコンは機種ごとに信号が違います。上から順に「運転」を試し、反応したものを保存してください。リモコンの型番（ARC…など）を入れると絞り込めます。"
+    : i.category === "light" ? "照明は対応リモコンが限られます。上から順に点灯を試し、反応したものを保存してください。"
+    : "同じメーカーでも年式で信号が違うことがあります。上から順に電源ボタンを試し、反応したものを保存してください。"}</p>`;
+  $("found").innerHTML = html;
+  renderCands();
+  $("resultCard").hidden = false;
+  if(candidates.length) openRemote(candidates[0], title);
+  else { current = null; $("remoteCard").hidden = true; $("sigCard").hidden = true; $("resultCard").scrollIntoView({behavior:"smooth"}); }
+}
+function renderCands(){
+  $("cands").innerHTML = "";
+  candidates.forEach((c, n) => {
+    const b = document.createElement("button");
+    b.className = "item" + (current && current.id === cid(c) ? " on" : "");
+    const sub = c.kind === "ac" || c.kind === "light" ? esc(c.set) + (c.match ? "・型番が一致" : "")
+      : `コードセット ${esc(c.set)}${c.type.startsWith("Unknown") ? "・種類不明" : ""}`;
+    b.innerHTML = `<span>候補 ${n + 1}　${esc(c.brand)} ${esc(c.type.replace(/^Unknown_/, ""))}<small>${sub}</small></span><span class="arrow">›</span>`;
+    b.onclick = () => openRemote(c);
+    $("cands").appendChild(b);
+  });
+}
+
+/* ---------- ボタン名 → 標準キー ---------- */
+const KEYMAP = [
+  ["POWER", /^(POWER( TOGGLE| ON\/OFF)?|PWR|ON\/OFF|STANDBY|TV POWER|POWER\/STANDBY|STANDBY\/ON)$/],
+  ["VOL+", /^VOL(UME)? ?(\+|UP)$/], ["VOL-", /^VOL(UME)? ?(-|DOWN|DN)$/],
+  ["CH+", /^(CH|CHAN|CHANNEL|PROG|PROGRAM|P) ?(\+|UP)$/], ["CH-", /^(CH|CHAN|CHANNEL|PROG|PROGRAM|P) ?(-|DOWN|DN)$/],
+  ["MUTE", /^(MUTE|MUTING)$/],
+  ["INPUT", /^(INPUTS?( SELECT| SOURCE| SCROLL| NEXT)?|SOURCE|TV ?\/ ?VIDEO|TV ?\/ ?AV( INPUT)?|AV|VIDEO INPUT|TV INPUT)$/],
+  ["UP", /^((CURSOR|ARROW|NAV|NAVIGATE|MENU) )?UP$/], ["DOWN", /^((CURSOR|ARROW|NAV|NAVIGATE|MENU) )?DOWN$/],
+  ["LEFT", /^((CURSOR|ARROW|NAV|NAVIGATE|MENU) )?LEFT$/], ["RIGHT", /^((CURSOR|ARROW|NAV|NAVIGATE|MENU) )?RIGHT$/],
+  ["OK", /^(OK|ENTER|SELECT|SEL|CURSOR ENTER|OK\/SELECT|SELECT\/OK|ENTER\/OK)$/],
+  ["MENU", /^(MENU|SETUP|MENU MAIN)$/], ["HOME", /^(HOME|TOP MENU)$/], ["BACK", /^(BACK|RETURN|RETURN\/EXIT)$/],
+  ["EXIT", /^(EXIT|CLEAR|CANCEL)$/], ["INFO", /^(INFO|DISPLAY|OSD)$/], ["GUIDE", /^(GUIDE|EPG|TV GUIDE)$/],
+  ["PLAY", /^PLAY$/], ["PAUSE", /^(PAUSE|STILL)$/], ["STOP", /^STOP$/],
+  ["REW", /^(REW|REWIND|RWD|FAST REVERSE|SCAN -|REV)$/], ["FF", /^(FF|FFWD|FAST FORWARD|FWD|FORWARD|F\.FWD|SCAN \+)$/],
+  ["PREV", /^(PREV(IOUS)?|SKIP (-|BACK|REV|REVERSE)|CHAPTER -|TRACK -|PREVIOUS (TRACK|CHAPTER))$/],
+  ["NEXT", /^(NEXT|SKIP (\+|FWD|FORWARD)|CHAPTER \+|TRACK \+|NEXT (TRACK|CHAPTER))$/],
+  ["REC", /^(REC|RECORD)$/],
+  ["ON", /^(ON|POWER ON|LIGHT ON|TURN ON)$/], ["OFF", /^(OFF( \d)?|POWER OFF|LIGHT OFF|TURN OFF)$/],
+  ["FULL", /^(MAX|FULL|100%|FULL LIGHT|ALL LIGHT)$/], ["NIGHT", /^(NIGHT( ?LIGHT)?|MEMORY OR NIGHT LIGHT)$/],
+  ["BRIGHT+", /^(BRIGHTER|BRIGHTEN|BRIGHT(NESS)? ?(\+|UP)|DIM ?\+)$/], ["BRIGHT-", /^(DARKER|DIM|DIMMER|BRIGHT(NESS)? ?(-|DOWN|DN)|DIM ?-)$/],
+  ["WARM", /^(WARM|WARMER|COLOR ?-)$/], ["COOL", /^(COLD|COLDER|COOL|COOLER|WHITE|COLOR ?\+)$/],
+  ["RED", /^RED$/], ["GREEN", /^GREEN$/], ["YELLOW", /^YELLOW$/], ["BLUE", /^BLUE$/],
+];
+function canonical(name){
+  const n = name.toUpperCase().replace(/^(KEY|BTN|BUTTON|DIGIT|NUM|NUMBER)[ _]/, "").replace(/[_]+/g, " ").replace(/\s+/g, " ").trim();
+  if(/^\d{1,2}$/.test(n)) return "D" + parseInt(n, 10);
+  for(const [k, re] of KEYMAP) if(re.test(n)) return k;
+  return null;
+}
+const LABEL = {POWER:"⏻", "VOL+":"＋", "VOL-":"－", "CH+":"∧", "CH-":"∨", MUTE:"消音", INPUT:"入力切換",
+  UP:"▲", DOWN:"▼", LEFT:"◀", RIGHT:"▶", OK:"決定", MENU:"メニュー", HOME:"ホーム", BACK:"戻る", EXIT:"終了",
+  INFO:"画面表示", GUIDE:"番組表", PLAY:"▶", PAUSE:"⏸", STOP:"■", REW:"◀◀", FF:"▶▶", PREV:"⏮", NEXT:"⏭", REC:"●",
+  RED:"赤", GREEN:"緑", YELLOW:"黄", BLUE:"青",
+  ON:"点灯", OFF:"消灯", FULL:"全灯", NIGHT:"常夜灯", "BRIGHT+":"明るく", "BRIGHT-":"暗く", WARM:"暖色", COOL:"白色"};
+const ARIA = {POWER:"電源", "VOL+":"音量を上げる", "VOL-":"音量を下げる", "CH+":"チャンネル送り", "CH-":"チャンネル戻し",
+  UP:"上", DOWN:"下", LEFT:"左", RIGHT:"右", PLAY:"再生", PAUSE:"一時停止", STOP:"停止", REW:"早戻し", FF:"早送り",
+  PREV:"前へ", NEXT:"次へ", REC:"録画"};
+
+/* ---------- リモコン表示 ---------- */
+const cid = c => c.id || c.path;
+async function openRemote(c, title){
+  try{
+    const kind = c.kind || "irdb";
+    const base = {...c, kind, id:cid(c), title: title || c.title || `${c.brand} ${c.type.replace(/^Unknown_/, "")}`};
+    if(kind === "ac"){
+      current = {...base, meta: await api("/api/ac?code=" + encodeURIComponent(c.code))};
+      renderAc();
+    }else{
+      const j = await api(kind === "light" ? "/api/light?ref=" + encodeURIComponent(c.ref) : "/api/codes?path=" + encodeURIComponent(c.path));
+      current = {...base, buttons:j.buttons};
+      renderRemote();
+    }
+    renderCands();
+    $("remoteCard").scrollIntoView({behavior:"smooth", block:"start"});
+  }catch(e){ msg(e.message, true); }
+}
+function renderHead(meta, exportUrl){
+  $("rName").textContent = current.title;
+  $("rMeta").textContent = meta;
+  $("exportBtn").hidden = !exportUrl; if(exportUrl) $("exportBtn").href = exportUrl;
+  const idx = candidates.findIndex(c => cid(c) === current.id);
+  $("nextBtn").hidden = !(idx >= 0 && idx < candidates.length - 1);
+  $("saveBtn").textContent = loadSaved().some(s => cid(s) === current.id) ? "保存済み" : "マイリモコンに保存";
+  $("remoteCard").hidden = false;
+}
+
+/* ---------- エアコン ---------- */
+const MODE_JA = {cool:"冷房", heat:"暖房", dry:"除湿", fan_only:"送風", heat_cool:"自動", auto:"自動", fan:"送風"};
+const FAN_JA = {auto:"自動", low:"弱", mid:"中", med:"中", medium:"中", high:"強", highest:"最強", quiet:"静音", night:"静音", silent:"静音",
+  powerful:"パワフル", turbo:"パワフル", lowmedium:"弱中", mediumhigh:"中強", min:"最弱", max:"最強", nature:"自然", "low-medium":"弱中", "medium-high":"中強", middle:"中強", top:"最強"};
+const SWING_JA = {off:"固定", stop:"固定", on:"スイング", auto:"自動", swing:"スイング", vertical:"上下", horizontal:"左右", both:"上下左右", top:"上", middle:"中", bottom:"下"};
+const ja = (map, v) => map[String(v).toLowerCase()] || String(v);
+function renderAc(){
+  const m = current.meta, key = "ac-state:" + current.id;
+  let st = {};
+  try{ st = JSON.parse(localStorage.getItem(key) || "{}"); }catch(e){}
+  if(!m.modes.includes(st.mode)) st.mode = m.modes.includes("cool") ? "cool" : m.modes[0];
+  if(!m.fans.includes(st.fan)) st.fan = m.fans.includes("auto") ? "auto" : m.fans[0];
+  if(m.swings.length && !m.swings.includes(st.swing)) st.swing = m.swings[0];
+  if(!(st.temp >= m.min && st.temp <= m.max)) st.temp = Math.min(m.max, Math.max(m.min, 26));
+  st.power = !!st.power;
+  const seg = (name, list, map) => list.length < 2 ? "" :
+    `<div class="seg" data-seg="${name}">${list.map(v => `<button class="k ${st[name] === v ? "sel" : ""}" data-v="${esc(v)}">${esc(ja(map, v))}</button>`).join("")}</div>`;
+  const draw = () => {
+    $("remote").innerHTML = '<div class="led" id="led"></div><div class="ac">' +
+      `<div class="ac-disp ${st.power ? "" : "off"}"><div class="ac-temp">${st.temp}<small>°C</small></div>` +
+      `<div class="ac-info">${st.power ? "運転中" : "停止中"}<br>${esc(ja(MODE_JA, st.mode))}・風量 ${esc(ja(FAN_JA, st.fan))}</div></div>` +
+      '<div class="ac-row"><button class="k run" data-a="run">運転</button><button class="k stop" data-a="stop">停止</button></div>' +
+      '<div class="ac-row"><button class="k" data-a="down" aria-label="温度を下げる">▼ 温度</button><button class="k" data-a="up" aria-label="温度を上げる">▲ 温度</button></div>' +
+      '<div class="sec-label" style="margin:0 0 -10px">運転モード</div>' + seg("mode", m.modes, MODE_JA) +
+      (m.fans.length > 1 ? '<div class="sec-label" style="margin:0 0 -10px">風量</div>' + seg("fan", m.fans, FAN_JA) : "") +
+      (m.swings.length > 1 ? '<div class="sec-label" style="margin:0 0 -10px">風向</div>' + seg("swing", m.swings, SWING_JA) : "") +
+      (st.power ? "" : '<p class="hint" style="margin:0">停止中は設定だけ変わります。「運転」で送信します。</p>') + "</div>";
+  };
+  const fire = async (el, label) => {
+    localStorage.setItem(key, JSON.stringify(st));
+    draw();
+    if(!st.power && label !== "停止") return;
+    await send({name:label, kind:"ac", code:current.code, state:{...st}}, el);
+  };
+  $("remote").onclick = e => {
+    const el = e.target.closest(".k"); if(!el) return;
+    const a = el.dataset.a, segEl = el.closest("[data-seg]");
+    if(a === "run"){ st.power = true; fire(el, "運転"); }
+    else if(a === "stop"){ st.power = false; fire(el, "停止"); }
+    else if(a === "up" || a === "down"){
+      st.temp = Math.min(m.max, Math.max(m.min, +(st.temp + (a === "up" ? m.step : -m.step)).toFixed(1)));
+      fire(el, st.temp + "°C");
+    }else if(segEl){ st[segEl.dataset.seg] = el.dataset.v; fire(el, el.textContent); }
+  };
+  draw();
+  renderHead(`${m.brand} エアコン・対応機種 ${m.models.slice(0, 4).join("、")}${m.models.length > 4 ? " ほか" : ""}・${m.min}〜${m.max}°C`, null);
+}
+
+function renderRemote(){
+  const keys = {}, others = [];
+  const usable = current.buttons.filter(b => b.supported);
+  const sig = b => b.ref ? b.ref + "|" + b.name : [b.protocol.toLowerCase(), b.device, b.subdevice, b.function].join(",");
+  const rest = [];
+  for(const b of usable){
+    const k = canonical(b.name);
+    if(k && !keys[k]) keys[k] = b; else if(!k) rest.push(b);
+  }
+  // 「CHANNEL +/CURSOR UP」のような兼用ボタンは、空いているキーに割り当てる
+  for(const b of rest){
+    for(const part of b.name.split("/")){
+      const k = canonical(part);
+      if(k && !keys[k]) keys[k] = b;
+    }
+  }
+  const used = new Set(Object.values(keys).map(sig));
+  for(const b of rest){ if(!used.has(sig(b))){ used.add(sig(b)); others.push(b); } }
+  const has = (...ks) => ks.some(k => keys[k]);
+  const key = (k, cls = "", label) => {
+    const b = keys[k];
+    return `<button class="k ${cls} ${b ? "" : "off"}" data-k="${esc(k)}" aria-label="${esc(ARIA[k] || LABEL[k] || k)}" ${b ? "" : "tabindex=-1"}>${label || LABEL[k] || esc(k.replace(/^D/, ""))}</button>`;
+  };
+  let h = '<div class="led" id="led"></div>';
+  if(current.kind === "light"){
+    if(has("ON","OFF","POWER")) h += `<div class="ac-row">${has("ON") ? key("ON", "run") : key("POWER", "run", "点灯 / 消灯")}${has("OFF") ? key("OFF", "stop") : "<span></span>"}</div>`;
+    if(has("FULL","NIGHT")) h += `<div class="ac-row">${key("FULL")}${key("NIGHT")}</div>`;
+    if(has("BRIGHT+","BRIGHT-")) h += `<div class="ac-row">${key("BRIGHT-")}${key("BRIGHT+")}</div>`;
+    if(has("WARM","COOL")) h += `<div class="ac-row">${key("WARM")}${key("COOL")}</div>`;
+  }else
+  h += `<div class="top">${key("POWER", "power")}<div class="side">${has("INPUT") ? key("INPUT", "round") : ""}${has("MUTE") && !has("VOL+","CH+") ? key("MUTE", "round") : ""}</div></div>`;
+  if(has("D1","D2","D3","D5","D9")){
+    h += '<div class="grid3">' + [1,2,3,4,5,6,7,8,9].map(n => key("D" + n)).join("") +
+      (has("D10","D11","D12") ? key("D10") + key("D11") + key("D12") : `<span></span>${key("D0")}<span></span>`) + "</div>";
+  }
+  if(has("VOL+","VOL-","CH+","CH-")){
+    h += '<div class="rockers">' +
+      `<div class="rocker">${key("VOL+")}<span>音量</span>${key("VOL-")}</div>` +
+      `<div class="mid">${has("MUTE") ? key("MUTE", "round") : ""}${has("INFO") ? key("INFO", "round") : ""}</div>` +
+      (has("CH+","CH-") ? `<div class="rocker">${key("CH+")}<span>チャンネル</span>${key("CH-")}</div>` : "<span></span>") + "</div>";
+  }
+  if(has("UP","DOWN","LEFT","RIGHT")){
+    h += `<div class="dpad"><span></span>${key("UP")}<span></span>${key("LEFT")}${key("OK", "ok")}${key("RIGHT")}<span></span>${key("DOWN")}<span></span></div>`;
+  }
+  const nav = [...(has("UP","DOWN","LEFT","RIGHT") ? [] : ["OK"]), "MENU","HOME","GUIDE","BACK","EXIT"].filter(k => keys[k]);
+  if(nav.length) h += `<div class="grid3">${nav.map(k => key(k, "round")).join("")}</div>`;
+  const tp = ["REW","PLAY","PAUSE","STOP","FF","PREV","NEXT","REC"].filter(k => keys[k]);
+  if(tp.length) h += `<div class="grid4">${tp.map(k => key(k)).join("")}</div>`;
+  if(has("RED","GREEN","YELLOW","BLUE")) h += `<div class="grid4">${key("BLUE","c-blue")}${key("RED","c-red")}${key("GREEN","c-green")}${key("YELLOW","c-yellow")}</div>`;
+  if(others.length){
+    h += '<div class="sec-label">その他のボタン</div><div class="others">' +
+      others.map((b, n) => `<button class="k" data-o="${n}" title="${esc(b.name)}">${esc(b.name)}</button>`).join("") + "</div>";
+  }
+  $("remote").innerHTML = h;
+  $("remote").onclick = e => {
+    const el = e.target.closest(".k"); if(!el) return;
+    const b = el.dataset.k ? keys[el.dataset.k] : others[+el.dataset.o];
+    if(b) send(b, el);
+  };
+  const skipped = current.buttons.length - usable.length;
+  if(!usable.length) $("remote").innerHTML = '<div class="notice">このリモコンは信号データが無いか未対応の方式のため表示できません。次の候補をお試しください。</div>';
+  if(current.kind === "light"){
+    renderHead(`${current.brand} 照明・${current.set}` + (skipped ? `・未対応 ${skipped}件は非表示` : ""), "/api/export?ref=" + encodeURIComponent(current.ref));
+  }else{
+    const protos = [...new Set(usable.map(b => b.protocol))].join(" / ");
+    renderHead(`${current.brand} ${current.type.replace(/^Unknown_/, "")}・コードセット ${current.set}・${protos || "未対応の方式"}` +
+      (skipped ? `・未対応の方式 ${skipped}件は非表示` : ""), "/api/export?path=" + encodeURIComponent(current.path));
+  }
+}
+$("nextBtn").onclick = () => {
+  const idx = candidates.findIndex(c => cid(c) === current.id);
+  if(idx >= 0 && candidates[idx + 1]) openRemote(candidates[idx + 1], current.title);
+};
+
+/* ---------- 送信 ---------- */
+async function send(b, el){
+  if(navigator.vibrate) navigator.vibrate(15);
+  el.classList.add("fire"); $("led").classList.add("on");
+  try{
+    const r = await api("/api/send", b.kind === "ac" ? {kind:"ac", code:b.code, state:b.state}
+      : b.ref ? {kind:"light", ref:b.ref, name:b.name}
+      : {protocol:b.protocol, device:b.device, subdevice:b.subdevice, function:b.function});
+    showSignal(b, r);
+  }catch(e){
+    $("sigCard").hidden = false; $("sig").innerHTML = `<div class="notice err">${esc(e.message)}</div>`;
+  }finally{
+    setTimeout(() => { el.classList.remove("fire"); $("led").classList.remove("on"); }, 120);
+  }
+}
+function showSignal(b, r){
+  $("sigCard").hidden = false;
+  const total = r.pulses.reduce((a, x) => a + x, 0);
+  $("sig").innerHTML = `<b>${esc(b.name)}</b>　${esc(r.family)}・搬送波 ${r.freq_khz}kHz・${(total / 1000).toFixed(1)}ms<br>` +
+    (b.device !== undefined ? `device ${b.device} / subdevice ${b.subdevice} / function ${b.function}　` : `${Math.ceil(r.pulses.length / 2)}パルス　`) +
+    (r.sent ? '<span style="color:var(--ok)">送信しました</span>' : '<span style="color:var(--warn)">シミュレーション（赤外線は出ていません）</span>');
+  const cv = $("wave"), g = cv.getContext("2d"), W = cv.width, H = cv.height;
+  g.clearRect(0, 0, W, H);
+  const hi = 24, lo = H - 24, sx = (W - 24) / total;
+  g.strokeStyle = "#ff7a3d"; g.lineWidth = 3; g.lineJoin = "round"; g.beginPath();
+  let x = 12; g.moveTo(x, lo);
+  r.pulses.forEach((d, n) => { const y = n % 2 === 0 ? hi : lo; g.lineTo(x, y); x += d * sx; g.lineTo(x, y); });
+  g.lineTo(x, lo); g.stroke();
+}
+
+/* ---------- マイリモコン ---------- */
+const loadSaved = () => { try{ return JSON.parse(localStorage.getItem("remotes") || "[]"); }catch(e){ return []; } };
+function renderSaved(){
+  const list = loadSaved();
+  $("savedCard").hidden = !list.length; $("saved").innerHTML = "";
+  list.forEach(s => {
+    const row = document.createElement("div"); row.className = "item";
+    row.innerHTML = `<span style="flex:1;cursor:pointer">${esc(s.title)}<small>${esc(s.brand)} ${esc(s.type.replace(/^Unknown_/, ""))}・${esc(s.set)}</small></span><button class="del" aria-label="削除">×</button>`;
+    row.firstChild.onclick = () => { candidates = []; $("resultCard").hidden = true; openRemote(s); };
+    row.lastChild.onclick = () => {
+      if(!confirm(`「${s.title}」をマイリモコンから削除しますか？`)) return;
+      localStorage.setItem("remotes", JSON.stringify(loadSaved().filter(x => cid(x) !== cid(s)))); renderSaved();
+      if(current) renderHead($("rMeta").textContent, $("exportBtn").hidden ? null : $("exportBtn").href);
+    };
+    $("saved").appendChild(row);
+  });
+}
+$("saveBtn").onclick = () => {
+  const list = loadSaved();
+  if(list.some(s => cid(s) === current.id)) return;
+  const title = prompt("リモコンの名前", current.title); if(title === null) return;
+  current.title = title.trim() || current.title;
+  const {buttons, meta, ...keep} = current;
+  list.unshift(keep);
+  localStorage.setItem("remotes", JSON.stringify(list));
+  renderSaved(); renderHead($("rMeta").textContent, $("exportBtn").hidden ? null : $("exportBtn").href);
+};
+
+loadStatus(); loadBrands(); renderSaved();
+</script>
+</body>
+</html>

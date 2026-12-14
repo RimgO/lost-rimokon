@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-かわりリモコン - なくした赤外線リモコンの代わりになるWebアプリ
+ロストリモコン - なくした赤外線リモコンの代わりになるWebアプリ
 
     python3 server.py
 
@@ -142,7 +142,7 @@ def _ca_context():
 
 
 def _fetch(url):
-    req = urllib.request.Request(url, headers={"User-Agent": "kawari-remocon"})
+    req = urllib.request.Request(url, headers={"User-Agent": "lost-rimokon"})
     try:
         with urllib.request.urlopen(req, timeout=20) as r:
             return r.read().decode("utf-8", "replace")
@@ -832,7 +832,7 @@ def browser_call(url, body):
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "KawariRemocon/1.0"
+    server_version = "LostRimokon/1.0"
 
     def log_message(self, fmt, *args):
         pass
@@ -891,7 +891,7 @@ def main():
     port = int(os.environ.get("PORT", "8765"))
     httpd = ThreadingHTTPServer((host, port), Handler)
     mode = "pigpio (GPIO%d)" % IR_GPIO if _pi is not None else "シミュレーション (pigpio なし)"
-    print("かわりリモコン  http://%s:%d/   赤外線送信: %s" % (host, port, mode), flush=True)
+    print("ロストリモコン  http://%s:%d/   赤外線送信: %s" % (host, port, mode), flush=True)
     try:
         httpd.serve_forever()
     except KeyboardInterrupt:

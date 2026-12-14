@@ -6,6 +6,21 @@
 **公開デモ: https://rimgo.github.io/lost-rimokon/**
 （ブラウザだけで動く体験版です。リモコン画面の表示、信号の生成と波形表示、書き出しまでで、赤外線は送信しません。写真からの検索も使えません。）
 
+## 対応機種
+
+**スマホやパソコンだけでは赤外線を送信できません。** 赤外線を出すのはラズベリーパイで、スマホはその操作画面です。
+
+| 機器 | 赤外線の送信 | 役割 |
+|---|---|---|
+| Raspberry Pi Zero / Zero 2 W / 3 / 4 + 赤外線LED（[L_remocon](https://github.com/momorara/L_remocon) 基板と同じ配線、GPIO22） | できる | 送信役。`server.py` を動かす |
+| Raspberry Pi 5 | できない | 送信に使う pigpio が未対応 |
+| iPhone・iPad | できない | 操作画面（Safari など） |
+| Androidスマホ・タブレット | できない | 操作画面。赤外線付きの機種でもブラウザからは使えません |
+| パソコン（Windows / Mac / Linux） | できない | 操作画面。`server.py` も動きますが波形表示のみ |
+
+公開デモのページをiPhoneなどで開いても、家電は反応しません。
+なお、ラズパイ実機での送信は作者の環境では未確認です。
+
 ## 仕組み
 
 - 赤外線の送信は、ラズパイ + 学習リモコン基板 [L_remocon](https://github.com/momorara/L_remocon) と同じ構成
